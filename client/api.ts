@@ -1,6 +1,7 @@
 import type {
   AuditEntry,
   BulkActionResult,
+  CalculatorRates,
   FormSettings,
   FormValues,
   ImportResult,
@@ -136,6 +137,17 @@ export const api = {
   /** Marks Done or deletes several requests at once, one id at a time. */
   bulkTickets: (op: 'done' | 'delete', ids: string[]) =>
     post<BulkActionResult>('/api/tickets', { action: 'bulk', op, ids }),
+
+  /** The CRM calculator's rates (anyone signed in may read; only an administrator saves). */
+  calculator: () =>
+    request<{
+      settings: { rates: CalculatorRates; updatedBy: string | null; updatedAt: number | null };
+    }>('/api/calculator'),
+
+  saveCalculator: (rates: CalculatorRates) =>
+    post<{
+      settings: { rates: CalculatorRates; updatedBy: string | null; updatedAt: number | null };
+    }>('/api/calculator', { rates }),
 
   /** The requester's own campaign dates in a tab, for the date-spacing rule. */
   bookedDates: (area: string) =>

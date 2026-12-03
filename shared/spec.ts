@@ -101,6 +101,8 @@ export interface TabDef {
    * agency accounts included — can see it or is notified about it.
    */
   approvers?: string[];
+  /** Shows the WhatsApp / SMS cost calculator above the tab's requests (CRM). */
+  messageCalculator?: boolean;
 }
 
 // A single request can cover several brands, so this is a multi-select; the
@@ -111,6 +113,60 @@ const BRAND_FIELD: FieldDef = {
   required: true,
   options: [...BRANDS],
 };
+
+/* ------------------------------------------------------------------ */
+/* CRM message calculator                                               */
+/*                                                                      */
+/* The cost of a WhatsApp or SMS blast, in both directions: customers   */
+/* -> total amount, and amount -> how many customers it covers. The     */
+/* rates are fixed numbers that only an administrator can change (they  */
+/* live in the database); everyone else just types the white boxes.     */
+/* ------------------------------------------------------------------ */
+
+export interface CalculatorRates {
+  /** Cost of one WhatsApp message. */
+  whatsappRate: number;
+  /** Cost of one SMS part. */
+  smsRate: number;
+  /** SMS credits used per message (the Credit column). */
+  smsCredit: number;
+}
+
+export const DEFAULT_CALCULATOR_RATES: CalculatorRates = {
+  whatsappRate: 0.025,
+  smsRate: 0.013,
+  smsCredit: 1.3,
+};
+
+/** A rate is any positive, sane number; rejects NaN, zero, negatives and absurd values. */
+export function isValidRate(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= 1000;
+}
+
+export function parseCalculatorRates(raw: unknown): CalculatorRates | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (!isValidRate(r.whatsappRate) || !isValidRate(r.smsRate) || !isValidRate(r.smsCredit)) return null;
+  return { whatsappRate: r.whatsappRate, smsRate: r.smsRate, smsCredit: r.smsCredit };
+}
+
+// Floating point makes 0.013 * 1.3 come out a hair off, so every result is
+// rounded to 6 places first; that keeps an exact answer from landing on 9999.999….
+const clean = (n: number) => Number(n.toFixed(6));
+
+export function whatsappTotal(customers: number, rates: CalculatorRates): number {
+  return clean(customers * rates.whatsappRate);
+}
+/** How many customers an amount pays for. Whole customers only, so it rounds down. */
+export function whatsappCustomers(amount: number, rates: CalculatorRates): number {
+  return Math.floor(clean(amount / rates.whatsappRate));
+}
+export function smsTotal(customers: number, rates: CalculatorRates): number {
+  return clean(customers * rates.smsRate * rates.smsCredit);
+}
+export function smsCustomers(amount: number, rates: CalculatorRates): number {
+  return Math.floor(clean(amount / (rates.smsRate * rates.smsCredit)));
+}
 
 /**
  * Recurring weekdays for a campaign that runs over a range but only on some days
@@ -165,6 +221,7 @@ export const TABS: TabDef[] = [
     id: 'crm-whatsapp',
     name: 'CRM',
     prefix: 'CW',
+    messageCalculator: true,
     fields: [
       ...insertAfter(campaignBaseFields(3), 'Campaign Name', {
         label: 'Message Channel',

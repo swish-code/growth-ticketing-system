@@ -112,6 +112,12 @@ export async function initSchema(): Promise<void> {
       next_number INTEGER NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS app_settings (
+      setting_key   TEXT PRIMARY KEY,
+      setting_value JSONB NOT NULL,
+      updated_at    BIGINT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS activity_events (
       id         TEXT PRIMARY KEY,
       type       TEXT NOT NULL,

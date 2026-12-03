@@ -27,6 +27,7 @@ import {
   trackingToneClass,
 } from '../lib/format';
 import { IconCalendar, IconDownload, IconPlus, IconTasks } from './Icons';
+import { MessageCalculator } from './MessageCalculator';
 import { TabCalendar } from './TabCalendar';
 
 interface Props {
@@ -225,6 +226,8 @@ export function TabView({ user, tab, tickets, onOpen, onNew, onChanged }: Props)
           )}
         </div>
       </header>
+
+      {tab.messageCalculator && <MessageCalculator user={user} />}
 
       <nav className="subnav">
         <button

@@ -8,6 +8,7 @@ import { ticketsRouter } from './routes/tickets';
 import { formsRouter, rolesRouter, staffRouter } from './routes/admin';
 import { notificationsRouter } from './routes/notifications';
 import { importRouter } from './routes/import';
+import { calculatorRouter } from './routes/calculator';
 
 const app = express();
 const port = Number(process.env.PORT ?? 8080);
@@ -27,6 +28,7 @@ app.use('/api/roles', rolesRouter);
 app.use('/api/forms', formsRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/import', importRouter);
+app.use('/api/calculator', calculatorRouter);
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown endpoint.' }));
 
