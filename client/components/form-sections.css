@@ -1,0 +1,29 @@
+/* Section headings inside a split request form (e.g. Digital Ads:
+   "Marketer Inputs" / "Growth Input"). Uses only tokens shared by the current
+   design system and the pending restyle. */
+
+.form-section {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.form-section::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+/* The second heading is a real divider: breathing room above it. */
+.form-section-divided {
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}

@@ -103,6 +103,13 @@ export interface TabDef {
   approvers?: string[];
   /** Shows the WhatsApp / SMS cost calculator above the tab's requests (CRM). */
   messageCalculator?: boolean;
+  /**
+   * Splits the request form in two under these headings: the mandatory fields
+   * first (e.g. "Marketer Inputs"), a divider, then the optional ones
+   * ("Growth Input"). Which side a field lands on follows its Required setting,
+   * so an administrator turning Required on or off in the form settings moves it.
+   */
+  formSections?: { required: string; optional: string };
 }
 
 // A single request can cover several brands, so this is a multi-select; the
@@ -251,6 +258,7 @@ export const TABS: TabDef[] = [
     id: 'digital-ads',
     name: 'Digital Ads',
     prefix: 'DA',
+    formSections: { required: 'Marketer Inputs', optional: 'Growth Input' },
     approvers: ['salma@swishhh.net'],
     fields: [
       // An ad can run over a range, so End Date sits right after Campaign Date

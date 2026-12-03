@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import {
   CAMPAIGN_DATE_SPACING_DAYS,
   campaignDateSpacingConflict,
@@ -15,6 +15,7 @@ import {
 import { ApiError, api, type AppUser } from '../api';
 import { formatDateKey } from '../lib/format';
 import { IconAlert, IconClose } from './Icons';
+import './form-sections.css';
 
 interface Props {
   user: AppUser;
@@ -72,10 +73,13 @@ export function RequestForm({ user, tab, formSettings, initialDate, ticket, onCl
   const [submitting, setSubmitting] = useState(false);
   const [bookedDates, setBookedDates] = useState<string[]>([]);
 
-  const fields = useMemo(
-    () => tab.fields.filter((field) => fieldSetting(formSettings, tab.id, field).enabled),
-    [tab, formSettings],
-  );
+  const fields = useMemo(() => {
+    const enabled = tab.fields.filter((field) => fieldSetting(formSettings, tab.id, field).enabled);
+    if (!tab.formSections) return enabled;
+    // Mandatory fields first, optional after; each keeps its own order.
+    const isRequired = (field: FieldDef) => fieldSetting(formSettings, tab.id, field).required;
+    return [...enabled.filter(isRequired), ...enabled.filter((field) => !isRequired(field))];
+  }, [tab, formSettings]);
 
   // The requester's own campaign dates in this tab, for the date-spacing hint.
   // Re-checked authoritatively by the server on submit — this is display only,
@@ -140,6 +144,8 @@ export function RequestForm({ user, tab, formSettings, initialDate, ticket, onCl
       `Campaign dates of your requests must be at least ${CAMPAIGN_DATE_SPACING_DAYS} days apart.`
     );
   }
+
+  const visibleFields = fields.filter((field) => isFieldVisible(tab, field, values));
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -219,15 +225,29 @@ export function RequestForm({ user, tab, formSettings, initialDate, ticket, onCl
 
         <div className="modal-body">
           <form className="form-grid" onSubmit={handleSubmit}>
-          {fields.map((field) => {
-            if (!isFieldVisible(tab, field, values)) return null;
+          {visibleFields.map((field, index) => {
             const setting = fieldSetting(formSettings, tab.id, field);
             const options =
               field.label === 'Brand' ? user.allowedBrands : (field.options ?? []);
 
+            // A heading opens each of the two sections (only when the tab splits its form).
+            const previous = visibleFields[index - 1];
+            const heading = tab.formSections
+              ? !previous
+                ? setting.required
+                  ? tab.formSections.required
+                  : tab.formSections.optional
+                : fieldSetting(formSettings, tab.id, previous).required && !setting.required
+                  ? tab.formSections.optional
+                  : null
+              : null;
+
             return (
+              <Fragment key={field.label}>
+              {heading && (
+                <h3 className={`form-section ${index > 0 ? 'form-section-divided' : ''}`}>{heading}</h3>
+              )}
               <div
-                key={field.label}
                 className={`field ${field.wide || field.type === 'multi' ? 'field-wide' : ''}`}
               >
                 <label htmlFor={`f-${field.label}`}>
@@ -317,6 +337,7 @@ export function RequestForm({ user, tab, formSettings, initialDate, ticket, onCl
                   </p>
                 )}
               </div>
+              </Fragment>
             );
           })}
 
