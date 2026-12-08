@@ -9,6 +9,7 @@ import { formsRouter, rolesRouter, staffRouter } from './routes/admin';
 import { notificationsRouter } from './routes/notifications';
 import { importRouter } from './routes/import';
 import { calculatorRouter } from './routes/calculator';
+import { mailRouter } from './routes/mail';
 
 const app = express();
 const port = Number(process.env.PORT ?? 8080);
@@ -29,6 +30,7 @@ app.use('/api/forms', formsRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/import', importRouter);
 app.use('/api/calculator', calculatorRouter);
+app.use('/api/mail', mailRouter);
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Unknown endpoint.' }));
 

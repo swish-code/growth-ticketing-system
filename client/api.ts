@@ -149,6 +149,13 @@ export const api = {
       settings: { rates: CalculatorRates; updatedBy: string | null; updatedAt: number | null };
     }>('/api/calculator', { rates }),
 
+  /** Admin only: sends one real test email and returns the real outcome. */
+  testEmail: () =>
+    post<
+      | { ok: true; to: string; via: string; messageId: string; recipient: string }
+      | { ok: false; error: string; code?: string; recipient: string }
+    >('/api/mail/test', {}, 45000),
+
   /** The requester's own campaign dates in a tab, for the date-spacing rule. */
   bookedDates: (area: string) =>
     request<{ dates: string[]; spacingDays: number }>(

@@ -277,3 +277,58 @@ export function notifyTicketEvent(
       console.error(`[mail] failed to send ${kind} for ${ticket.id}:`, error);
     });
 }
+
+/* ------------------------------------------------------------------ */
+/* Test email (admin button)                                           */
+/* ------------------------------------------------------------------ */
+
+/** The one mailbox the admin "Send test email" button writes to. */
+export const TEST_MAIL_RECIPIENT = 'm.roushdy@swishhh.net';
+
+export type TestMailResult =
+  | { ok: true; to: string; via: string; messageId: string }
+  | { ok: false; error: string; code?: string };
+
+/**
+ * Sends one real message and reports the real outcome (unlike the fire-and-forget
+ * notifications, which only log). Never includes the password in anything it returns.
+ */
+export async function sendTestMail(requestedBy: string): Promise<TestMailResult> {
+  if (!mailEnabled || !transporter || !fromAddress) {
+    return {
+      ok: false,
+      code: 'DISABLED',
+      error: 'Email is not configured: SMTP_HOST, SMTP_USER and SMTP_PASS are missing from the server .env.',
+    };
+  }
+  const via = `${host}:${port}`;
+  const sent = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+  try {
+    const info = await Promise.race([
+      transporter.sendMail({
+        from: fromAddress,
+        to: TEST_MAIL_RECIPIENT,
+        subject: 'Growth Department - test email',
+        text: `This is a test email from the Growth Department Campaign Requests system.\n\nSent by: ${requestedBy}\nSent at: ${sent}\nVia: ${via}\n\nIf you can read this, automatic emails are working.\n\n${appUrl}`,
+        html: `<div style="font-family:'Segoe UI',Arial,sans-serif;font-size:14px;color:#221540;line-height:1.6;">
+          <h2 style="margin:0 0 8px;">Test email</h2>
+          <p>This is a test email from the Growth Department Campaign Requests system.</p>
+          <p style="color:#55487c;">Sent by <b>${escapeHtml(requestedBy)}</b> at ${escapeHtml(sent)}<br>Via ${escapeHtml(via)}</p>
+          <p><b>If you can read this, automatic emails are working.</b></p>
+          <p><a href="${appUrl}">Open the system</a></p></div>`,
+      }),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(Object.assign(new Error('Timed out after 30 seconds waiting for the mail server.'), { code: 'ETIMEDOUT' })), 30_000),
+      ),
+    ]);
+    console.log(`[mail] test → ${TEST_MAIL_RECIPIENT} by ${requestedBy} (${info.messageId})`);
+    return { ok: true, to: TEST_MAIL_RECIPIENT, via, messageId: String(info.messageId) };
+  } catch (error) {
+    const err = error as { message?: string; code?: string; response?: string };
+    console.error('[mail] test email failed:', error);
+    const detail = [err.message, err.response && !String(err.message).includes(err.response) ? err.response : '']
+      .filter(Boolean)
+      .join(' - ');
+    return { ok: false, code: err.code, error: detail || 'Unknown mail error.' };
+  }
+}

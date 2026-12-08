@@ -19,7 +19,7 @@ import {
 import { ApiError, api, type AppUser } from '../api';
 import { downloadImportTemplate, formatDateTime, formatDuration, statusClass } from '../lib/format';
 
-type Section = 'staff' | 'roles' | 'submissions' | 'forms' | 'import' | 'workflow';
+type Section = 'staff' | 'roles' | 'submissions' | 'forms' | 'import' | 'workflow' | 'email';
 
 interface Props {
   user: AppUser;
@@ -37,6 +37,7 @@ const SECTIONS: { id: Section; label: string }[] = [
   { id: 'forms', label: 'Form builder' },
   { id: 'import', label: 'Import' },
   { id: 'workflow', label: 'Workflow' },
+  { id: 'email', label: 'Email' },
 ];
 
 export function AdminPanel(props: Props) {
@@ -73,6 +74,7 @@ export function AdminPanel(props: Props) {
       )}
       {section === 'import' && <ImportSection onImported={props.onRefresh} />}
       {section === 'workflow' && <WorkflowSection />}
+      {section === 'email' && <EmailSection />}
     </section>
   );
 }
@@ -847,6 +849,53 @@ function WorkflowSection() {
           Issues, or automatically when a scheduled campaign date arrives.
         </li>
       </ol>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Email test                                                          */
+/* ------------------------------------------------------------------ */
+
+function EmailSection() {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<
+    { ok: true; to: string; via: string } | { ok: false; error: string; code?: string } | null
+  >(null);
+
+  async function send() {
+    setBusy(true);
+    setResult(null);
+    try {
+      const res = await api.testEmail();
+      setResult(res.ok ? { ok: true, to: res.to, via: res.via } : { ok: false, error: res.error, code: res.code });
+    } catch (err) {
+      setResult({ ok: false, error: err instanceof ApiError ? err.message : 'Could not reach the server.' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="panel">
+      <h2>Email test</h2>
+      <p className="muted">
+        Sends one real test message through the server's mail settings to m.roushdy@swishhh.net and shows the
+        exact result, so a wrong setting is visible here instead of failing silently.
+      </p>
+      <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void send()}>
+        {busy ? 'Sending…' : 'Send test email'}
+      </button>
+      {result?.ok && (
+        <p role="status" style={{ marginTop: '0.9rem' }}>
+          Sent to <b>{result.to}</b> via {result.via}. Check that inbox (and Junk) to confirm it arrived.
+        </p>
+      )}
+      {result && !result.ok && (
+        <p role="alert" className="error" style={{ marginTop: '0.9rem' }}>
+          Failed{result.code ? ` (${result.code})` : ''}: {result.error}
+        </p>
+      )}
     </div>
   );
 }
