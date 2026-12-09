@@ -247,3 +247,13 @@
     gap: 0.3rem 0.7rem;
   }
 }
+
+/* Heading above each month when a view shows several (2 months, quarter, year). */
+.cal-month-title {
+  margin: 1.4rem 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.cal-month-title:first-child {
+  margin-top: 0.4rem;
+}

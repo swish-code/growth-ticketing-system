@@ -29,12 +29,19 @@ export function buildMonthCells(year: number, month: number): DayCell[] {
   return cells;
 }
 
+/** Seven consecutive days starting at `start` (a Sunday) — every day counts as in range. */
+export function buildWeekCells(start: Date): DayCell[] {
+  const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const cells: DayCell[] = [];
+  for (let i = 0; i < 7; i++) {
+    cells.push({ key: toDateKey(cursor), dayOfMonth: cursor.getDate(), inMonth: true });
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return cells;
+}
+
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MAX_LANES = 3;
-// Every week is the same height however busy it is: day number + MAX_LANES bars
-// + one line for "+N more". Cells never grow or shrink with their content.
-const ROW_COUNT = MAX_LANES + 1;
-const WEEK_HEIGHT = `calc(2.1rem + ${ROW_COUNT} * 1.6rem + 0.5rem)`;
+const DEFAULT_MAX_LANES = 3;
 
 const STATUS_CHIP: Record<string, string> = {
   Hold: 'chip-status-hold',
@@ -122,6 +129,8 @@ interface Props {
   /** Show the tab prefix on each bar — only useful with every tab mixed together. */
   showTabPrefix?: boolean;
   barTitle: (ticket: Ticket) => string;
+  /** Bars stacked per week before "+N more" (the single-week view shows many). */
+  maxLanes?: number;
 }
 
 export function MonthGrid({
@@ -135,7 +144,13 @@ export function MonthGrid({
   isLocked,
   showTabPrefix = false,
   barTitle,
+  maxLanes = DEFAULT_MAX_LANES,
 }: Props) {
+  // Every week is the same height however busy it is: day number + maxLanes bars
+  // + one line for "+N more". Cells never grow or shrink with their content.
+  const MAX_LANES = maxLanes;
+  const ROW_COUNT = MAX_LANES + 1;
+  const WEEK_HEIGHT = `calc(2.1rem + ${ROW_COUNT} * 1.6rem + 0.5rem)`;
   const weeks = useMemo(() => {
     const rows: DayCell[][] = [];
     for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));

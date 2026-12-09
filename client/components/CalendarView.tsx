@@ -10,8 +10,9 @@ import {
 } from '../../shared/spec';
 import type { AppUser } from '../api';
 import { formatDateKey, statusClass } from '../lib/format';
-import { IconChevronLeft, IconChevronRight } from './Icons';
-import { MonthGrid, buildMonthCells, type DateBasis } from './MonthGrid';
+import { useCalendarRange } from '../lib/calendarRange';
+import { CalendarNav } from './CalendarNav';
+import { MonthGrid, type DateBasis } from './MonthGrid';
 import './calendar.css';
 
 interface Props {
@@ -21,9 +22,7 @@ interface Props {
 }
 
 export function CalendarView({ user, tickets, onOpen }: Props) {
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth());
+  const range = useCalendarRange();
   const [area, setArea] = useState('');
   const [brand, setBrand] = useState('');
   const [status, setStatus] = useState('');
@@ -32,13 +31,6 @@ export function CalendarView({ user, tickets, onOpen }: Props) {
 
   const tabs = visibleTabs(user);
   const today = todayKey();
-
-  function moveMonth(delta: number) {
-    const next = new Date(year, month + delta, 1);
-    setYear(next.getFullYear());
-    setMonth(next.getMonth());
-    setSelectedDay(null);
-  }
 
   const filtered = useMemo(
     () =>
@@ -67,22 +59,17 @@ export function CalendarView({ user, tickets, onOpen }: Props) {
     return map;
   }, [filtered, basis]);
 
-  const cells = useMemo(() => buildMonthCells(year, month), [year, month]);
-
-  // Each request counts once, however many days of the month it runs for.
+  // Each request counts once, however many days of the range it runs for.
   const monthTotal = useMemo(() => {
     const ids = new Set<string>();
-    for (const cell of cells) {
-      if (!cell.inMonth) continue;
-      for (const ticket of byDay.get(cell.key) ?? []) ids.add(ticket.id);
+    for (const group of range.groups) {
+      for (const cell of group.cells) {
+        if (!cell.inMonth) continue;
+        for (const ticket of byDay.get(cell.key) ?? []) ids.add(ticket.id);
+      }
     }
     return ids.size;
-  }, [cells, byDay]);
-
-  const monthLabel = new Date(year, month, 1).toLocaleDateString(undefined, {
-    month: 'long',
-    year: 'numeric',
-  });
+  }, [range.groups, byDay]);
 
   const selectedTickets = selectedDay ? (byDay.get(selectedDay) ?? []) : [];
 
@@ -92,27 +79,12 @@ export function CalendarView({ user, tickets, onOpen }: Props) {
         <div>
           <h1>Calendar</h1>
           <p>
-            {monthTotal} request{monthTotal === 1 ? '' : 's'} in {monthLabel}, placed by{' '}
+            {monthTotal} request{monthTotal === 1 ? '' : 's'} in {range.label}, placed by{' '}
             {basis === 'campaign' ? 'campaign date' : 'submission date'}.
           </p>
         </div>
         <div className="head-actions">
-          <button className="btn btn-ghost" onClick={() => moveMonth(-1)} aria-label="Previous month">
-            <IconChevronLeft size={17} />
-          </button>
-          <button
-            className="btn btn-ghost"
-            onClick={() => {
-              setYear(now.getFullYear());
-              setMonth(now.getMonth());
-              setSelectedDay(null);
-            }}
-          >
-            Today
-          </button>
-          <button className="btn btn-ghost" onClick={() => moveMonth(1)} aria-label="Next month">
-            <IconChevronRight size={17} />
-          </button>
+          <CalendarNav range={range} showLabel={false} />
         </div>
       </header>
 
@@ -147,17 +119,23 @@ export function CalendarView({ user, tickets, onOpen }: Props) {
         </select>
       </div>
 
-      <MonthGrid
-        cells={cells}
-        tickets={filtered}
-        basis={basis}
-        today={today}
-        selectedDay={selectedDay}
-        onSelectDay={setSelectedDay}
-        onOpen={onOpen}
-        showTabPrefix={!area}
-        barTitle={(ticket) => `${tabName(ticket.area)} · ${ticket.title}`}
-      />
+      {range.groups.map((group) => (
+        <div key={group.key}>
+          {group.title && <h3 className="cal-month-title">{group.title}</h3>}
+          <MonthGrid
+            cells={group.cells}
+            tickets={filtered}
+            basis={basis}
+            today={today}
+            selectedDay={selectedDay}
+            onSelectDay={setSelectedDay}
+            onOpen={onOpen}
+            showTabPrefix={!area}
+            maxLanes={range.view === 'week' ? 10 : undefined}
+            barTitle={(ticket) => `${tabName(ticket.area)} · ${ticket.title}`}
+          />
+        </div>
+      ))}
 
       {selectedDay && (
         <div className="panel">

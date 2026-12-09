@@ -12,8 +12,10 @@ import {
 } from '../../shared/spec';
 import type { AppUser } from '../api';
 import { formatDateKey, statusClass } from '../lib/format';
-import { IconAlert, IconCheck, IconChevronLeft, IconChevronRight, IconPlus } from './Icons';
-import { MonthGrid, buildMonthCells, type DateBasis } from './MonthGrid';
+import { useCalendarRange } from '../lib/calendarRange';
+import { CalendarNav } from './CalendarNav';
+import { IconAlert, IconCheck, IconPlus } from './Icons';
+import { MonthGrid, type DateBasis } from './MonthGrid';
 import './calendar.css';
 import './eligibility.css';
 
@@ -32,9 +34,7 @@ interface Props {
  * pre-filled with that day.
  */
 export function TabCalendar({ user, tab, tickets, onOpen, onCreateForDate }: Props) {
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth());
+  const range = useCalendarRange();
   const [brand, setBrand] = useState('');
   const [status, setStatus] = useState('');
   const [channel, setChannel] = useState('');
@@ -50,13 +50,6 @@ export function TabCalendar({ user, tab, tickets, onOpen, onCreateForDate }: Pro
 
   function dateEligible(dayKey: string): boolean {
     return hasDateField ? dayKey >= earliestKey : dayKey === today;
-  }
-
-  function moveMonth(delta: number) {
-    const next = new Date(year, month + delta, 1);
-    setYear(next.getFullYear());
-    setMonth(next.getMonth());
-    setSelectedDay(null);
   }
 
   const areaTickets = useMemo(() => tickets.filter((t) => t.area === tab.id), [tickets, tab.id]);
@@ -88,12 +81,6 @@ export function TabCalendar({ user, tab, tickets, onOpen, onCreateForDate }: Pro
     return map;
   }, [filtered, basis]);
 
-  const cells = useMemo(() => buildMonthCells(year, month), [year, month]);
-  const monthLabel = new Date(year, month, 1).toLocaleDateString(undefined, {
-    month: 'long',
-    year: 'numeric',
-  });
-
   const selectedTickets = selectedDay ? (byDay.get(selectedDay) ?? []) : [];
   const selectedDateOk = selectedDay ? dateEligible(selectedDay) : false;
   const canCreateSelected = selectedDateOk;
@@ -101,23 +88,7 @@ export function TabCalendar({ user, tab, tickets, onOpen, onCreateForDate }: Pro
   return (
     <div>
       <div className="filters">
-        <button className="btn btn-ghost" onClick={() => moveMonth(-1)} aria-label="Previous month">
-          <IconChevronLeft size={17} />
-        </button>
-        <strong style={{ minWidth: '9rem', textAlign: 'center' }}>{monthLabel}</strong>
-        <button className="btn btn-ghost" onClick={() => moveMonth(1)} aria-label="Next month">
-          <IconChevronRight size={17} />
-        </button>
-        <button
-          className="btn btn-ghost"
-          onClick={() => {
-            setYear(now.getFullYear());
-            setMonth(now.getMonth());
-            setSelectedDay(null);
-          }}
-        >
-          Today
-        </button>
+        <CalendarNav range={range} />
         <select value={basis} onChange={(e) => setBasis(e.target.value as DateBasis)}>
           <option value="campaign">By campaign date</option>
           <option value="submitted">By submission date</option>
@@ -160,17 +131,23 @@ export function TabCalendar({ user, tab, tickets, onOpen, onCreateForDate }: Pro
           : 'Menu Issues are reported for today only — no future scheduling.'}
       </p>
 
-      <MonthGrid
-        cells={cells}
-        tickets={filtered}
-        basis={basis}
-        today={today}
-        selectedDay={selectedDay}
-        onSelectDay={setSelectedDay}
-        onOpen={onOpen}
-        isLocked={(key) => !dateEligible(key)}
-        barTitle={(ticket) => ticket.title}
-      />
+      {range.groups.map((group) => (
+        <div key={group.key}>
+          {group.title && <h3 className="cal-month-title">{group.title}</h3>}
+          <MonthGrid
+            cells={group.cells}
+            tickets={filtered}
+            basis={basis}
+            today={today}
+            selectedDay={selectedDay}
+            onSelectDay={setSelectedDay}
+            onOpen={onOpen}
+            isLocked={(key) => !dateEligible(key)}
+            maxLanes={range.view === 'week' ? 10 : undefined}
+            barTitle={(ticket) => ticket.title}
+          />
+        </div>
+      ))}
 
       {selectedDay && (
         <div className="panel">
