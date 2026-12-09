@@ -103,6 +103,8 @@ export interface TabDef {
   approvers?: string[];
   /** Shows the WhatsApp / SMS cost calculator above the tab's requests (CRM). */
   messageCalculator?: boolean;
+  /** Adds an Aggregator x Week matrix layout to the tab's calendar (Aggregator Campaign). */
+  matrixCalendar?: boolean;
   /**
    * Splits the request form in two under these headings: the mandatory fields
    * first (e.g. "Marketer Inputs"), a divider, then the optional ones
@@ -616,6 +618,7 @@ export const TABS: TabDef[] = [
     noOwnershipLock: true,
     // A tracker for many campaigns that often start together: no 3-day spacing between them.
     noDateSpacing: true,
+    matrixCalendar: true,
   },
 ];
 

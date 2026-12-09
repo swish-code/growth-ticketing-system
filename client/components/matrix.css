@@ -1,0 +1,133 @@
+/* Aggregator x Week matrix (Aggregator Campaign calendar). Uses only tokens
+   shared by the current design system and the pending Aurora restyle. */
+
+.mx-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.8rem;
+}
+.mx-range {
+  min-width: 11rem;
+  text-align: center;
+}
+
+.mx-scroll {
+  overflow: auto;
+  max-height: 72vh;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.mx-grid {
+  display: grid;
+  grid-template-columns: 8.5rem repeat(var(--mx-cols), minmax(9.5rem, 1fr));
+  min-width: max-content;
+  width: 100%;
+}
+
+.mx-corner,
+.mx-month,
+.mx-week {
+  position: sticky;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-weight: 700;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-3);
+}
+.mx-month {
+  top: 0;
+  height: 2.1rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.mx-week {
+  top: 2.1rem;
+  height: 1.7rem;
+  font-size: 0.7rem;
+  font-weight: 650;
+  color: var(--ink-muted);
+}
+.mx-week.is-now {
+  color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.mx-corner {
+  left: 0;
+  top: 0;
+  z-index: 5;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.mx-row-label {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  padding: 0 0.9rem;
+  font-weight: 750;
+  font-size: 0.9rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-3);
+}
+
+.mx-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 5.2rem;
+  padding: 0.45rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.mx-cell.has-items {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+/* The current week reads as a soft column tint, not a ring on every empty cell. */
+.mx-cell.is-now {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+
+.mx-chip {
+  --chip: var(--ink-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.05rem;
+  width: 100%;
+  padding: 0.28rem 0.5rem;
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+  border: none;
+  border-left: 3px solid var(--chip);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--chip) 14%, var(--surface-3));
+}
+.mx-chip:hover {
+  background: color-mix(in srgb, var(--chip) 26%, var(--surface-3));
+}
+.mx-chip b {
+  font-weight: 750;
+}
+.mx-chip span {
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}

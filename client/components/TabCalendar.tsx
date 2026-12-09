@@ -13,6 +13,7 @@ import {
 import type { AppUser } from '../api';
 import { formatDateKey, statusClass } from '../lib/format';
 import { useCalendarRange } from '../lib/calendarRange';
+import { AggregatorMatrix } from './AggregatorMatrix';
 import { CalendarNav } from './CalendarNav';
 import { IconAlert, IconCheck, IconPlus } from './Icons';
 import { MonthGrid, type DateBasis } from './MonthGrid';
@@ -35,6 +36,11 @@ interface Props {
  */
 export function TabCalendar({ user, tab, tickets, onOpen, onCreateForDate }: Props) {
   const range = useCalendarRange();
+  const [layout, setLayout] = useState<'calendar' | 'matrix'>('calendar');
+  const matrix = Boolean(tab.matrixCalendar) && layout === 'matrix';
+  const matrixRows = (tab.fields.find((f) => f.label === 'Aggregator')?.options ?? []).filter(
+    (o) => o !== 'All Aggregators',
+  );
   const [brand, setBrand] = useState('');
   const [status, setStatus] = useState('');
   const [channel, setChannel] = useState('');
@@ -88,11 +94,23 @@ export function TabCalendar({ user, tab, tickets, onOpen, onCreateForDate }: Pro
   return (
     <div>
       <div className="filters">
-        <CalendarNav range={range} />
-        <select value={basis} onChange={(e) => setBasis(e.target.value as DateBasis)}>
-          <option value="campaign">By campaign date</option>
-          <option value="submitted">By submission date</option>
-        </select>
+        {tab.matrixCalendar && (
+          <select
+            value={layout}
+            onChange={(e) => setLayout(e.target.value as 'calendar' | 'matrix')}
+            aria-label="Layout"
+          >
+            <option value="calendar">Calendar</option>
+            <option value="matrix">Aggregator matrix</option>
+          </select>
+        )}
+        {!matrix && <CalendarNav range={range} />}
+        {!matrix && (
+          <select value={basis} onChange={(e) => setBasis(e.target.value as DateBasis)}>
+            <option value="campaign">By campaign date</option>
+            <option value="submitted">By submission date</option>
+          </select>
+        )}
         <select value={brand} onChange={(e) => setBrand(e.target.value)}>
           <option value="">All brands</option>
           {user.allowedBrands.map((b) => (
@@ -125,6 +143,10 @@ export function TabCalendar({ user, tab, tickets, onOpen, onCreateForDate }: Pro
         )}
       </div>
 
+      {matrix && <AggregatorMatrix tickets={filtered} rows={matrixRows} onOpen={onOpen} />}
+
+      {!matrix && (
+        <>
       <p className="cal-date-note">
         {hasDateField
           ? `New requests may target ${formatDateKey(earliestKey)} or later.`
@@ -206,6 +228,8 @@ export function TabCalendar({ user, tab, tickets, onOpen, onCreateForDate }: Pro
             )}
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );
